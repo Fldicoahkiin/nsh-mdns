@@ -59,6 +59,10 @@ pub enum MdnsError {
 /// The longest a browse may last.
 pub const MAX_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// The most instances one browse takes: a network that answers with more (a device that floods
+/// it) gets the first ones only.
+pub const MAX_SERVICES: usize = 64;
+
 /// Asks the local network for instances of `service_type` (`"_http._tcp"`; a trailing `.local.`
 /// is accepted) for `timeout` (at most [`MAX_TIMEOUT`]) and returns those that answered and
 /// resolved, sorted by name.

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use mdns_sd::{ServiceDaemon, ServiceEvent};
 
-use crate::{MdnsError, Service};
+use crate::{MAX_SERVICES, MdnsError, Service};
 
 pub fn browse(service_type: &str, timeout: Duration) -> Result<Vec<Service>, MdnsError> {
     // Android drops multicast packets for an app that holds no multicast lock.
@@ -19,7 +19,9 @@ pub fn browse(service_type: &str, timeout: Duration) -> Result<Vec<Service>, Mdn
         .map_err(failed)?;
     let deadline = Instant::now() + timeout;
     let mut found = Vec::new();
-    while let Some(left) = deadline.checked_duration_since(Instant::now()) {
+    while found.len() < MAX_SERVICES
+        && let Some(left) = deadline.checked_duration_since(Instant::now())
+    {
         match events.recv_timeout(left) {
             Ok(ServiceEvent::ServiceResolved(service)) if service.is_valid() => {
                 found.push(Service {

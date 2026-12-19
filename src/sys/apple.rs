@@ -3,8 +3,8 @@
 //! A browse finds instances (`DNSServiceBrowse`), each instance is resolved to its host, port and
 //! TXT record (`DNSServiceResolve`), and the host to its addresses (`DNSServiceGetAddrInfo`).
 //! Each call answers through a callback when its socket is read (`DNSServiceProcessResult`),
-//! which this file waits for with `poll` until the browse's deadline. The instances resolve on a
-//! thread each, at once.
+//! which this file waits for with `poll` until the browse's deadline. The instances resolve a few
+//! at a time, on threads of their own.
 
 use std::collections::BTreeMap;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
@@ -12,7 +12,10 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use std::ptr;
 use std::time::{Duration, Instant};
 
-use crate::{MdnsError, Service};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+use crate::{MAX_SERVICES, MdnsError, Service};
 
 type DnsServiceRef = *mut c_void;
 type DnsServiceFlags = u32;
@@ -27,6 +30,8 @@ const ERR_NO_AUTH: DnsServiceErrorType = -65555;
 
 /// The longest one instance's resolve, or its host's addresses, is waited for.
 const STEP: Duration = Duration::from_secs(2);
+/// How many instances resolve at once.
+const RESOLVERS: usize = 8;
 
 type BrowseReply = extern "C" fn(
     DnsServiceRef,
@@ -222,10 +227,11 @@ extern "C" fn on_browse(
     ) else {
         return;
     };
-    if !browsed
-        .instances
-        .iter()
-        .any(|known| known.name == name && known.domain == domain)
+    if browsed.instances.len() < MAX_SERVICES
+        && !browsed
+            .instances
+            .iter()
+            .any(|known| known.name == name && known.domain == domain)
     {
         browsed.instances.push(Instance {
             name,
@@ -391,19 +397,7 @@ pub fn browse(service_type: &str, timeout: Duration) -> Result<Vec<Service>, Mdn
         return Err(error_of(code));
     }
 
-    // Every instance resolves at once: one that no longer answers (a stale record the daemon
-    // still holds) waits out its own time without holding up the others.
-    let resolved: Vec<Result<Option<Service>, MdnsError>> = std::thread::scope(|scope| {
-        let resolving: Vec<_> = browsed
-            .instances
-            .iter()
-            .map(|instance| scope.spawn(move || resolve(instance, deadline)))
-            .collect();
-        resolving
-            .into_iter()
-            .map(|handle| handle.join().unwrap_or(Ok(None)))
-            .collect()
-    });
+    let resolved = resolve_all(&browsed.instances, deadline);
     let mut found = Vec::new();
     for service in resolved {
         if let Some(service) = service? {
@@ -411,6 +405,41 @@ pub fn browse(service_type: &str, timeout: Duration) -> Result<Vec<Service>, Mdn
         }
     }
     Ok(found)
+}
+
+/// Resolves the instances on a few threads at once, each taking the next instance left: one
+/// that no longer answers (a stale record the daemon still holds) waits out its own time without
+/// holding up the others. Where no thread can be started, this thread resolves them.
+fn resolve_all(
+    instances: &[Instance],
+    deadline: Instant,
+) -> Vec<Result<Option<Service>, MdnsError>> {
+    let next = AtomicUsize::new(0);
+    let results = Mutex::new(Vec::with_capacity(instances.len()));
+    let work = || {
+        while let Some(instance) = instances.get(next.fetch_add(1, Ordering::Relaxed)) {
+            let result = resolve(instance, deadline);
+            results
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(result);
+        }
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..RESOLVERS.min(instances.len()) {
+            if std::thread::Builder::new()
+                .spawn_scoped(scope, work)
+                .is_err()
+            {
+                break;
+            }
+        }
+        // Takes what no thread took: all of them when none could start.
+        work();
+    });
+    results
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 fn resolve(instance: &Instance, deadline: Instant) -> Result<Option<Service>, MdnsError> {

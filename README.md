@@ -39,7 +39,7 @@ Add the dependency to the app's `nsh.json`:
 ```json
 {
   "dependencies": {
-    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.1", "version": "^0.1.1" }
+    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.2", "version": "^0.1.2" }
   }
 }
 ```
@@ -75,7 +75,7 @@ interface MdnsService {
 }
 ```
 
-`browse` listens for instances of `serviceType` for the timeout, resolves each one to host, port, addresses and TXT, and resolves to the list sorted by name. The service type has the form `_name._tcp` or `_name._udp`; a trailing `.local.` is accepted, and case does not matter. A timeout above 30000 is cut to 30000.
+`browse` listens for instances of `serviceType` for the timeout, resolves each one to host, port, addresses and TXT, and resolves to the list sorted by name. The service type has the form `_name._tcp` or `_name._udp`; a trailing `.local.` is accepted, and case does not matter. A timeout above 30000 is cut to 30000, and one browse returns at most 64 instances (`MAX_SERVICES`): a network that answers with more gets the first 64.
 
 On Apple platforms roughly the first half of the timeout listens for instances and the rest resolves them. The call runs off the engine's thread, so the UI keeps responding while it waits.
 
@@ -122,7 +122,7 @@ The default feature `nsh` provides the TSX module. With `default-features = fals
 
 ```toml
 [dependencies]
-nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.1", default-features = false }
+nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.2", default-features = false }
 ```
 
 ```rust
@@ -150,6 +150,7 @@ pub struct Service {
 pub enum MdnsError { InvalidType(String), Unsupported, Denied, Failed(String) }
 
 pub const MAX_TIMEOUT: Duration; // 30 s
+pub const MAX_SERVICES: usize;   // 64
 ```
 
 `browse` blocks for the timeout; call it off any thread that must stay responsive. The crate needs Rust 1.88 (edition 2024).

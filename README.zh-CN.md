@@ -39,7 +39,7 @@ mount(() => <Nearby />);
 ```json
 {
   "dependencies": {
-    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.1", "version": "^0.1.1" }
+    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.2", "version": "^0.1.2" }
   }
 }
 ```
@@ -75,7 +75,7 @@ interface MdnsService {
 }
 ```
 
-`browse` 在超时时间内监听 `serviceType` 的实例，把每个实例解析为主机名、端口、地址和 TXT，最后返回按名称排序的列表。服务类型的格式为 `_name._tcp` 或 `_name._udp`；可以带结尾的 `.local.`，不区分大小写。超过 30000 的超时按 30000 处理。
+`browse` 在超时时间内监听 `serviceType` 的实例，把每个实例解析为主机名、端口、地址和 TXT，最后返回按名称排序的列表。服务类型的格式为 `_name._tcp` 或 `_name._udp`；可以带结尾的 `.local.`，不区分大小写。超过 30000 的超时按 30000 处理；一次浏览最多返回 64 个实例（`MAX_SERVICES`），网络里应答更多时只取前 64 个。
 
 在 Apple 平台上，大约前一半的超时时间用于监听实例，其余时间用于解析。调用在引擎线程之外执行，等待期间界面保持响应。
 
@@ -122,7 +122,7 @@ Apple 平台使用系统 DNS-SD，是因为 iOS 应用若要自行收发组播�
 
 ```toml
 [dependencies]
-nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.1", default-features = false }
+nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.2", default-features = false }
 ```
 
 ```rust
@@ -150,6 +150,7 @@ pub struct Service {
 pub enum MdnsError { InvalidType(String), Unsupported, Denied, Failed(String) }
 
 pub const MAX_TIMEOUT: Duration; // 30 秒
+pub const MAX_SERVICES: usize;   // 64
 ```
 
 `browse` 会阻塞到超时结束；不要在需要保持响应的线程上调用。本 crate 需要 Rust 1.88（edition 2024）。
