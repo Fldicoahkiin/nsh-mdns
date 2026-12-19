@@ -39,7 +39,7 @@ mount(() => <Nearby />);
 ```json
 {
   "dependencies": {
-    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.0", "version": "^0.1.0" }
+    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.1", "version": "^0.1.1" }
   }
 }
 ```
@@ -122,7 +122,7 @@ Apple 平台使用系统 DNS-SD，是因为 iOS 应用若要自行收发组播�
 
 ```toml
 [dependencies]
-nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.0", default-features = false }
+nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.1", default-features = false }
 ```
 
 ```rust
@@ -157,6 +157,7 @@ pub const MAX_TIMEOUT: Duration; // 30 秒
 ## 开发
 
 - `examples/playground` 是一个 nsh 应用，扫描 `_http._tcp`、`_eta._tcp` 和 `_airplay._tcp` 并列出结果。在该目录下运行 `nsh run` 启动；运行 `nsh test` 执行它的测试。
+- `cargo run --example scan -- _http._tcp 3` 列出此网络中应答的服务。
 - `cargo test` 运行单元测试。
 - `cargo test -- --include-ignored` 还会运行一个真实网络测试：在本机发布一个服务并找到它。
 - 先运行 `python3 scripts/extract-doc-snippets.py`，再在 `examples/playground` 里运行 `nsh check`，会用本模块对这份 README 和 cookbook 里的每个 TSX 示例做类型检查。

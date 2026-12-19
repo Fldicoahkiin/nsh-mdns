@@ -3,7 +3,8 @@
 //! A browse finds instances (`DNSServiceBrowse`), each instance is resolved to its host, port and
 //! TXT record (`DNSServiceResolve`), and the host to its addresses (`DNSServiceGetAddrInfo`).
 //! Each call answers through a callback when its socket is read (`DNSServiceProcessResult`),
-//! which this file waits for with `poll` until the browse's deadline.
+//! which this file waits for with `poll` until the browse's deadline. The instances resolve on a
+//! thread each, at once.
 
 use std::collections::BTreeMap;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
@@ -390,9 +391,22 @@ pub fn browse(service_type: &str, timeout: Duration) -> Result<Vec<Service>, Mdn
         return Err(error_of(code));
     }
 
+    // Every instance resolves at once: one that no longer answers (a stale record the daemon
+    // still holds) waits out its own time without holding up the others.
+    let resolved: Vec<Result<Option<Service>, MdnsError>> = std::thread::scope(|scope| {
+        let resolving: Vec<_> = browsed
+            .instances
+            .iter()
+            .map(|instance| scope.spawn(move || resolve(instance, deadline)))
+            .collect();
+        resolving
+            .into_iter()
+            .map(|handle| handle.join().unwrap_or(Ok(None)))
+            .collect()
+    });
     let mut found = Vec::new();
-    for instance in &browsed.instances {
-        if let Some(service) = resolve(instance, deadline)? {
+    for service in resolved {
+        if let Some(service) = service? {
             found.push(service);
         }
     }

@@ -39,7 +39,7 @@ Add the dependency to the app's `nsh.json`:
 ```json
 {
   "dependencies": {
-    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.0", "version": "^0.1.0" }
+    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.1", "version": "^0.1.1" }
   }
 }
 ```
@@ -122,7 +122,7 @@ The default feature `nsh` provides the TSX module. With `default-features = fals
 
 ```toml
 [dependencies]
-nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.0", default-features = false }
+nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.1", default-features = false }
 ```
 
 ```rust
@@ -157,6 +157,7 @@ pub const MAX_TIMEOUT: Duration; // 30 s
 ## Development
 
 - `examples/playground` is an nsh app that scans `_http._tcp`, `_eta._tcp` and `_airplay._tcp` and lists what it finds. Run it with `nsh run` in that folder; `nsh test` there runs its tests.
+- `cargo run --example scan -- _http._tcp 3` lists what answers on this network.
 - `cargo test` runs the unit tests.
 - `cargo test -- --include-ignored` also runs a real-network test that publishes a service on the machine and finds it.
 - `python3 scripts/extract-doc-snippets.py`, then `nsh check` in `examples/playground`, typechecks every TSX example of this README and the cookbook against the module.
