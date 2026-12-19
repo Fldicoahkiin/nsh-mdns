@@ -1,0 +1,19 @@
+{
+  "name": "nsh-mdns-playground",
+  "id": "dev.fldicoahkiin.nshmdns.playground",
+  "version": "0.1.0",
+  "build": 1,
+  "ios": {
+    "infoPlist": {
+      "NSBonjourServices": ["_http._tcp", "_eta._tcp", "_airplay._tcp"]
+    }
+  },
+  "macos": {
+    "infoPlist": {
+      "NSBonjourServices": ["_http._tcp", "_eta._tcp", "_airplay._tcp"]
+    }
+  },
+  "dependencies": {
+    "nsh-mdns": { "path": "../.." }
+  }
+}

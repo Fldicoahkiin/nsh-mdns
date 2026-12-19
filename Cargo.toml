@@ -1,0 +1,49 @@
+[package]
+name = "nsh-mdns"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Find services on the local network (mDNS / DNS-SD, Bonjour) from Native Shell apps in TSX"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository = "https://github.com/Fldicoahkiin/nsh-mdns"
+keywords = ["nshm", "nsh", "mdns", "bonjour", "dns-sd"]
+categories = ["network-programming", "gui"]
+include = ["/src/**", "/nsh.json", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+
+[features]
+default = ["nsh"]
+# The Native Shell module (`import { Mdns } from "nsh-mdns"`). Without it the crate is plain Rust.
+nsh = ["dep:nsh-core"]
+
+[dependencies]
+thiserror = "2"
+nsh-core = { version = "0.10", optional = true }
+
+# Apple platforms browse with the system's DNS-SD (Bonjour): on iOS an app may not send multicast
+# itself without an entitlement Apple grants on request, and Bonjour needs none.
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+libc = "0.2"
+
+[target.'cfg(any(target_os = "windows", target_os = "android", all(target_os = "linux", not(target_env = "ohos"))))'.dependencies]
+mdns-sd = "0.23"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1.1"
+
+# Publishes the service the browse test finds, where the system has no DNS-SD of its own.
+[target.'cfg(any(target_os = "windows", target_os = "android", all(target_os = "linux", not(target_env = "ohos"))))'.dev-dependencies]
+mdns-sd = "0.23"
+
+# Browsing the local network asks the user first on iOS and macOS. An app names the service types it
+# browses in its own `ios.infoPlist` / `macos.infoPlist` `NSBonjourServices` (see the README).
+[package.metadata.nsh.ios.infoPlist]
+NSLocalNetworkUsageDescription = "Finds devices and services on your local network."
+
+[package.metadata.nsh.macos.infoPlist]
+NSLocalNetworkUsageDescription = "Finds devices and services on your local network."
+
+# Android drops multicast packets unless an app holds a multicast lock while it listens.
+[package.metadata.nsh.android]
+permissions = ["INTERNET", "ACCESS_WIFI_STATE", "CHANGE_WIFI_MULTICAST_STATE"]

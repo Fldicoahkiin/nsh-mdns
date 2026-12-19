@@ -1,0 +1,5 @@
+/target
+node_modules
+.nsh
+examples/*/target
+examples/*/docs-snippets
