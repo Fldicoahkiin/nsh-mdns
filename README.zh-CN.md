@@ -39,7 +39,7 @@ mount(() => <Nearby />);
 ```json
 {
   "dependencies": {
-    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.2", "version": "^0.1.2" }
+    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.3", "version": "^0.1.3" }
   }
 }
 ```
@@ -122,7 +122,7 @@ Apple 平台使用系统 DNS-SD，是因为 iOS 应用若要自行收发组播�
 
 ```toml
 [dependencies]
-nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.2", default-features = false }
+nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.3", default-features = false }
 ```
 
 ```rust

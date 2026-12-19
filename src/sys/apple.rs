@@ -3,8 +3,8 @@
 //! A browse finds instances (`DNSServiceBrowse`), each instance is resolved to its host, port and
 //! TXT record (`DNSServiceResolve`), and the host to its addresses (`DNSServiceGetAddrInfo`).
 //! Each call answers through a callback when its socket is read (`DNSServiceProcessResult`),
-//! which this file waits for with `poll` until the browse's deadline. The instances resolve a few
-//! at a time, on threads of their own.
+//! which this file waits for with `poll` until the browse's deadline. The instances resolve at
+//! once, on a thread each.
 
 use std::collections::BTreeMap;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
@@ -30,8 +30,6 @@ const ERR_NO_AUTH: DnsServiceErrorType = -65555;
 
 /// The longest one instance's resolve, or its host's addresses, is waited for.
 const STEP: Duration = Duration::from_secs(2);
-/// How many instances resolve at once.
-const RESOLVERS: usize = 8;
 
 type BrowseReply = extern "C" fn(
     DnsServiceRef,
@@ -407,9 +405,10 @@ pub fn browse(service_type: &str, timeout: Duration) -> Result<Vec<Service>, Mdn
     Ok(found)
 }
 
-/// Resolves the instances on a few threads at once, each taking the next instance left: one
-/// that no longer answers (a stale record the daemon still holds) waits out its own time without
-/// holding up the others. Where no thread can be started, this thread resolves them.
+/// Resolves every instance at once, on a thread each (at most `MAX_SERVICES`): one that no
+/// longer answers (a stale record the daemon still holds, or many sent to crowd the others out)
+/// waits out its own time without holding up the others. Where no thread can be started, this
+/// thread resolves what is left.
 fn resolve_all(
     instances: &[Instance],
     deadline: Instant,
@@ -426,7 +425,7 @@ fn resolve_all(
         }
     };
     std::thread::scope(|scope| {
-        for _ in 0..RESOLVERS.min(instances.len()) {
+        for _ in 0..instances.len() {
             if std::thread::Builder::new()
                 .spawn_scoped(scope, work)
                 .is_err()

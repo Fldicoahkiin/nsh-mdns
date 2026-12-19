@@ -238,8 +238,8 @@ Use this when the app also builds for the web, where the module is not linked. L
   "dependencies": {
     "nsh-mdns": {
       "github": "Fldicoahkiin/nsh-mdns",
-      "tag": "v0.1.2",
-      "version": "^0.1.2",
+      "tag": "v0.1.3",
+      "version": "^0.1.3",
       "targets": ["ios", "android", "macos", "windows", "linux"]
     }
   }

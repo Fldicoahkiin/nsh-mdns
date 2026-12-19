@@ -39,7 +39,7 @@ Add the dependency to the app's `nsh.json`:
 ```json
 {
   "dependencies": {
-    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.2", "version": "^0.1.2" }
+    "nsh-mdns": { "github": "Fldicoahkiin/nsh-mdns", "tag": "v0.1.3", "version": "^0.1.3" }
   }
 }
 ```
@@ -122,7 +122,7 @@ The default feature `nsh` provides the TSX module. With `default-features = fals
 
 ```toml
 [dependencies]
-nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.2", default-features = false }
+nsh-mdns = { git = "https://github.com/Fldicoahkiin/nsh-mdns", tag = "v0.1.3", default-features = false }
 ```
 
 ```rust
